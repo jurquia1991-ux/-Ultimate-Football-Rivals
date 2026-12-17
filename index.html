@@ -93,6 +93,6 @@ score.textContent=scoreA+' - '+scoreB;
 ballLines.position.copy(ball.position);camera.position.lerp(new THREE.Vector3(active.position.x,15,active.position.z+19),.07);camera.lookAt(active.position.x,0,active.position.z-5);renderer.render(scene,camera)}
 let last=performance.now();function clockDelta(){let n=performance.now(),d=(n-last)/1000;last=n;return d}
 function resetBall(){ball.position.set(0,.4,0);vel.set(0,0,0);owner=null;ownerTeam=null;active=p;for(let i=0;i<mates.length;i++)mates[i].position.set((i-2)*4,0,9+i%2*3);for(let i=0;i<enemies.length;i++)enemies[i].position.set((i-2)*4,0,-9-i%2*3)}
-renderer.setAnimationLoop(()=>{try{animateFrame()}catch(err){renderer.setAnimationLoop(null);const st=document.getElementById('status');st.textContent='ERROR DEL JUEGO: '+err.message;st.style.color='#ff8b80;';console.error(err)}});function animateFrame(){animate()}addEventListener('resize',()=>{camera.aspect=viewW()/viewH();camera.updateProjectionMatrix();renderer.setSize(viewW(),viewH())});
+animate();addEventListener('resize',()=>{camera.aspect=viewW()/viewH();camera.updateProjectionMatrix();renderer.setSize(viewW(),viewH())});
 </script>
 </body></html>
