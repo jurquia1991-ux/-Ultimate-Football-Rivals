@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ULTIMATE FOOTBALL: RIVALS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07130f;font-family:Arial,sans-serif;touch-action:none;color:white}canvas{display:block}
+#top{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:18px;align-items:center;background:#07130fbb;border:1px solid #ffffff30;border-radius:14px;padding:8px 18px;font-weight:900;z-index:3}
+#score{font-size:25px;letter-spacing:2px}#clock{font-size:14px;color:#cce7d9}
+#hint{position:absolute;top:64px;left:50%;transform:translateX(-50%);font-size:11px;color:#d5e8df;background:#06100dbb;padding:6px 10px;border-radius:9px;white-space:nowrap}
+#stick{position:absolute;left:22px;bottom:24px;width:122px;height:122px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;z-index:4}
+#nub{position:absolute;width:48px;height:48px;left:35px;top:35px;border-radius:50%;background:#ffffff9c;border:2px solid white}
+.actions{position:absolute;right:18px;bottom:22px;display:grid;grid-template-columns:repeat(2,68px);gap:10px;z-index:4}
+.act{height:62px;border-radius:50%;border:1px solid #ffffff80;background:#102a20dd;color:white;font-weight:900;font-size:11px;box-shadow:0 4px 12px #0008}
+#shoot{background:#b83c27e8}#pass{background:#1767a8e8}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#06150caa,#06150cee);z-index:8}
+.panel{width:min(88vw,390px);padding:25px;border:1px solid #ffffff35;border-radius:20px;background:#0b1d16;text-align:center;box-shadow:0 18px 55px #0009}
+.panel h1{font-size:25px;line-height:1.1;margin:0 0 8px}.panel p{font-size:13px;color:#c0d2c9;line-height:1.5}
+#play{border:0;border-radius:12px;padding:14px 28px;background:#a9e34b;color:#14200b;font-weight:900;font-size:15px}
+#status{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff99;z-index:3;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="top"><span id="score">0 - 0</span><span id="clock">00:00</span></div>
+<div id="hint">Mueve el joystick · PASE · TIRO</div>
+<div id="stick"><div id="nub"></div></div>
+<div class="actions"><button class="act" id="pass">PASE</button><button class="act" id="shoot">TIRO</button><button class="act" id="sprint">SPRINT</button><button class="act" id="switch">CAMBIAR</button></div>
+<div id="status">DEMO PREALFA · 2 vs 2 local</div>
+<div id="start"><div class="panel"><h1>ULTIMATE FOOTBALL<br>RIVALS</h1><p>Primera demo jugable. Controla al jugador azul, marca en la portería roja y prueba los controles táctiles.</p><button id="play">ENTRAR AL PARTIDO</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8cc5d5);scene.fog=new THREE.Fog(0x8cc5d5,38,85);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe7f7ff,0x27412b,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.82});
+const grass=mat(0x267a3c),line=mat(0xffffff),blue=mat(0x1676e8),blue2=mat(0x83baff),red=mat(0xd94136),red2=mat(0xffaaa1),skin=mat(0xd9a47b),black=mat(0x101820),ballmat=mat(0xf4f4ec);
+const field=new THREE.Mesh(new THREE.PlaneGeometry(32,52),grass);field.rotation.x=-Math.PI/2;field.receiveShadow=true;scene.add(field);
+function mark(x,z,w,h){let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),line);m.rotation.x=-Math.PI/2;m.position.set(x,.012,z);scene.add(m)}
+mark(0,0,32,.12);mark(0,-25,32,.15);mark(0,25,32,.15);mark(-16,0,.15,50);mark(16,0,.15,50);
+const circle=new THREE.Mesh(new THREE.RingGeometry(4.95,5.08,64),line);circle.rotation.x=-Math.PI/2;circle.position.y=.014;scene.add(circle);
+function box(x,y,z,w,h,d,material){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function goal(z,material){box(-3,1.25,z, .12,2.5,.15,material);box(3,1.25,z,.12,2.5,.15,material);box(0,2.5,z,6,.12,.15,material);for(let i=-2.5;i<=2.5;i+=.5)box(i,1.25,z+(z<0?1:-1)*1.1,.025,2.4,.025,line)}
+goal(-25,red);goal(25,blue2);
+for(let z of [-25,25]){mark(0,z<0?-19:19,16,.12);mark(-8,z<0?-22:22,.12,6);mark(8,z<0?-22:22,.12,6)}
+// low stands and crowd-like blocks
+for(let side of [-1,1]){for(let z=-20;z<=20;z+=4){box(side*18,1.2,z,3,2.4,3,mat(z%8?0x52616b:0x697780));}}
+function player(x,z,shirt,trim){let g=new THREE.Group();let body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.48,1.05,12),shirt);body.position.y=1.2;body.castShadow=true;g.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),skin);head.position.y=1.95;g.add(head);for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.7,8),black);leg.position.set(s*.2,.38,0);g.add(leg)}let stripe=new THREE.Mesh(new THREE.BoxGeometry(.08,.75,.04),trim);stripe.position.set(0,1.25,-.43);g.add(stripe);g.position.set(x,0,z);scene.add(g);return g}
+const p=player(0,8,blue,blue2), mate=player(-5,13,blue,blue2), foe=player(1,-8,red,red2),foe2=player(6,-13,red,red2);
+const ball=new THREE.Mesh(new THREE.SphereGeometry(.38,20,16),ballmat);ball.position.set(0,.4,1);ball.castShadow=true;scene.add(ball);
+const ballLines=new THREE.Mesh(new THREE.TorusGeometry(.25,.018,5,12),black);ballLines.position.copy(ball.position);ballLines.rotation.x=Math.PI/2;scene.add(ballLines);
+let vel=new THREE.Vector3(),scoreA=0,scoreB=0,elapsed=0,started=false,sprint=false,joy={x:0,y:0},active=p;
+const score=document.getElementById('score'),clock=document.getElementById('clock');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function nearest(){return p.position.distanceTo(ball.position)<mate.position.distanceTo(ball.position)?p:mate}
+function kick(power){let d=new THREE.Vector3(0,0,-1);d.x=active.position.x-ball.position.x;d.z=ball.position.z-active.position.z;if(d.length()<.2)d.set(0,0,-1);d.normalize();vel.add(d.multiplyScalar(power));vel.y=Math.max(vel.y,.18)}
+document.getElementById('pass').onclick=()=>{active=nearest();let target=active===p?mate: p;let d=target.position.clone().sub(ball.position);d.y=0;vel.add(d.normalize().multiplyScalar(9));};
+document.getElementById('shoot').onclick=()=>{active=nearest();kick(17)};
+document.getElementById('sprint').onpointerdown=()=>sprint=true;document.getElementById('sprint').onpointerup=()=>sprint=false;document.getElementById('sprint').onpointerleave=()=>sprint=false;
+document.getElementById('switch').onclick=()=>{active=active===p?mate:p};
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let pointer=null;
+function setJoy(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=43;if(len>max){dx*=max/len;dy*=max/len}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.onpointerdown=e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);setJoy(e)};stick.onpointermove=e=>{if(e.pointerId===pointer)setJoy(e)};function reset(){pointer=null;joy.x=joy.y=0;nub.style.transform='translate(0,0)'}stick.onpointerup=reset;stick.onpointercancel=reset;
+document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none'};
+function updatePlayer(obj,dx,dz,speed){obj.position.x=clamp(obj.position.x+dx*speed,-14.5,14.5);obj.position.z=clamp(obj.position.z+dz*speed,-23.5,23.5);if(Math.abs(dx)+Math.abs(dz)>.02)obj.rotation.y=Math.atan2(dx,dz)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clockDelta(),.04);if(started){elapsed+=dt;let sec=Math.floor(elapsed);clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+let speed=(sprint?10:6)*dt;updatePlayer(active,joy.x,-joy.y,speed);
+let other=active===p?mate:p;let follow=ball.position.clone().sub(other.position);follow.y=0;if(follow.length()>2)updatePlayer(other,follow.x/follow.length(),follow.z/follow.length(),3.2*dt);
+for(let enemy of [foe,foe2]){let v=ball.position.clone().sub(enemy.position);v.y=0;if(v.length()>1.1)updatePlayer(enemy,v.x/v.length(),v.z/v.length(),2.8*dt);else if(Math.random()<.025)vel.add(new THREE.Vector3((Math.random()-.5)*3,0,2))}
+let dist=active.position.distanceTo(ball.position);if(dist<1.25&&Math.abs(joy.x)+Math.abs(joy.y)>.2){let d=new THREE.Vector3(joy.x,0,-joy.y);ball.position.x+=d.x*dt*4;ball.position.z+=d.z*dt*4; if(Math.random()<.08)vel.add(d.multiplyScalar(1.1))}
+vel.y-=18*dt;ball.position.addScaledVector(vel,dt);if(ball.position.y<.38){ball.position.y=.38;vel.y*=-.42;if(Math.abs(vel.y)<.6)vel.y=0}vel.x*=Math.pow(.985,dt*60);vel.z*=Math.pow(.985,dt*60);
+if(ball.position.x<-15.5||ball.position.x>15.5)vel.x*=-.75;
+if(ball.position.z<-25.5&&Math.abs(ball.position.x)<3){scoreA++;resetBall()}else if(ball.position.z>25.5&&Math.abs(ball.position.x)<3){scoreB++;resetBall()}else if(Math.abs(ball.position.z)>25.5)vel.z*=-.7;
+score.textContent=scoreA+' - '+scoreB;
+}
+ballLines.position.copy(ball.position);camera.position.lerp(new THREE.Vector3(active.position.x,13,active.position.z+16),.06);camera.lookAt(active.position.x,0,active.position.z-4);renderer.render(scene,camera)}
+let last=performance.now();function clockDelta(){let n=performance.now(),d=(n-last)/1000;last=n;return d}
+function resetBall(){ball.position.set(0,.4,0);vel.set(0,0,0)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
