@@ -66,10 +66,10 @@ stick.onpointerdown=e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);set
 document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none'};
 function updatePlayer(obj,dx,dz,speed){obj.position.x=clamp(obj.position.x+dx*speed,-14.5,14.5);obj.position.z=clamp(obj.position.z+dz*speed,-23.5,23.5);if(Math.abs(dx)+Math.abs(dz)>.02)obj.rotation.y=Math.atan2(dx,dz)}
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clockDelta(),.04);if(started){elapsed+=dt;let sec=Math.floor(elapsed);clock.textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
-let speed=(sprint?10:6)*dt;updatePlayer(active,joy.x,-joy.y,speed);
+let speed=(sprint?10:6)*dt;updatePlayer(active,joy.x,joy.y,speed);
 let other=active===p?mate:p;let follow=ball.position.clone().sub(other.position);follow.y=0;if(follow.length()>2)updatePlayer(other,follow.x/follow.length(),follow.z/follow.length(),3.2*dt);
 for(let enemy of [foe,foe2]){let v=ball.position.clone().sub(enemy.position);v.y=0;if(v.length()>1.1)updatePlayer(enemy,v.x/v.length(),v.z/v.length(),2.8*dt);else if(Math.random()<.025)vel.add(new THREE.Vector3((Math.random()-.5)*3,0,2))}
-let dist=active.position.distanceTo(ball.position);if(dist<1.25&&Math.abs(joy.x)+Math.abs(joy.y)>.2){let d=new THREE.Vector3(joy.x,0,-joy.y);ball.position.x+=d.x*dt*4;ball.position.z+=d.z*dt*4; if(Math.random()<.08)vel.add(d.multiplyScalar(1.1))}
+let dist=active.position.distanceTo(ball.position);if(dist<1.25&&Math.abs(joy.x)+Math.abs(joy.y)>.2){let d=new THREE.Vector3(joy.x,0,joy.y);ball.position.x+=d.x*dt*4;ball.position.z+=d.z*dt*4; if(Math.random()<.08)vel.add(d.multiplyScalar(1.1))}
 vel.y-=18*dt;ball.position.addScaledVector(vel,dt);if(ball.position.y<.38){ball.position.y=.38;vel.y*=-.42;if(Math.abs(vel.y)<.6)vel.y=0}vel.x*=Math.pow(.985,dt*60);vel.z*=Math.pow(.985,dt*60);
 if(ball.position.x<-15.5||ball.position.x>15.5)vel.x*=-.75;
 if(ball.position.z<-25.5&&Math.abs(ball.position.x)<3){scoreA++;resetBall()}else if(ball.position.z>25.5&&Math.abs(ball.position.x)<3){scoreB++;resetBall()}else if(Math.abs(ball.position.z)>25.5)vel.z*=-.7;
